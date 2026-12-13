@@ -1,43 +1,20 @@
-# Astro Starter Kit: Minimal
+# Web municipal
 
-```sh
-npm create astro@latest -- --template minimal
-```
+Proyecto final de la Semana 10 de CodeNode para el ayuntamiento ficticio de un pueblo de unos 400 habitantes. La web reunirá la agenda de actividades y las publicaciones sobre gestiones municipales y obras ejecutadas.
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+## Tecnologías
 
-## 🚀 Project Structure
+Astro servirá la web pública. WordPress permitirá al personal municipal publicar y actualizar el contenido desde su panel. Astro consultará ese contenido mediante la API REST de WordPress.
 
-Inside of your Astro project, you'll see the following folders and files:
+## Arranque en local
 
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
-```
+1. Abre una terminal en la carpeta `web-municipal`, donde está `package.json`.
+2. Instala las dependencias con `npm install`.
+3. Arranca el servidor de desarrollo con `npm run dev`.
+4. Abre en el navegador la dirección que aparece junto a `Local`, normalmente `http://localhost:4321/`.
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+## Estado del proyecto
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+El esqueleto de Astro ya funciona en local. La conexión con WordPress está pendiente.
 
-Any static assets, like images, can be placed in the `public/` directory.
-
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+Consulta la [especificación validada](./spec-hito-1-web-municipal.md) para ver el alcance y las funcionalidades previstas, entre ellas **Guardar actividad** y **Copiar enlace**.
