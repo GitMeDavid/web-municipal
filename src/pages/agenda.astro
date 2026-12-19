@@ -2,12 +2,22 @@
 const wordpressUrl =
   import.meta.env.WORDPRESS_URL ?? "http://localhost/web-municipal-wp";
 
-let actividades: { title: { rendered: string } }[] = [];
+type Actividad = {
+  title: { rendered: string };
+  acf?: {
+    fecha?: string | null;
+    hora?: string | null;
+    lugar?: string | null;
+    estado?: string | null;
+  } | null;
+};
+
+let actividades: Actividad[] = [];
 let errorDeCarga = false;
 
 try {
   const respuesta = await fetch(
-    `${wordpressUrl}/wp-json/wp/v2/actividades?_fields=title`,
+    `${wordpressUrl}/wp-json/wp/v2/actividades?_fields=title,acf`,
   );
 
   if (!respuesta.ok) {
@@ -37,9 +47,24 @@ try {
         <p>Todavía no hay actividades publicadas.</p>
       ) : (
         <ul>
-          {actividades.map((actividad) => (
-            <li>{actividad.title.rendered}</li>
-          ))}
+          {actividades.map((actividad) => {
+            const { fecha, hora, lugar, estado } = actividad.acf ?? {};
+            const fechaVisible = fecha?.replace(
+              /^(\d{4})(\d{2})(\d{2})$/,
+              "$3/$2/$1",
+            );
+            const horaVisible = hora?.slice(0, 5);
+
+            return (
+              <li>
+                <strong>{actividad.title.rendered}</strong>
+                {fechaVisible && <div>Fecha: {fechaVisible}</div>}
+                {horaVisible && <div>Hora: {horaVisible}</div>}
+                {lugar && <div>Lugar: {lugar}</div>}
+                {estado && <div>Estado: {estado}</div>}
+              </li>
+            );
+          })}
         </ul>
       )}
     </main>
