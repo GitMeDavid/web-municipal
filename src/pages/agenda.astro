@@ -1,0 +1,47 @@
+---
+const wordpressUrl =
+  import.meta.env.WORDPRESS_URL ?? "http://localhost/web-municipal-wp";
+
+let actividades: { title: { rendered: string } }[] = [];
+let errorDeCarga = false;
+
+try {
+  const respuesta = await fetch(
+    `${wordpressUrl}/wp-json/wp/v2/actividades?_fields=title`,
+  );
+
+  if (!respuesta.ok) {
+    throw new Error(`WordPress respondió con ${respuesta.status}`);
+  }
+
+  actividades = await respuesta.json();
+} catch {
+  errorDeCarga = true;
+}
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Agenda municipal</title>
+  </head>
+  <body>
+    <main>
+      <h1>Agenda municipal</h1>
+
+      {errorDeCarga ? (
+        <p>No se han podido cargar las actividades.</p>
+      ) : actividades.length === 0 ? (
+        <p>Todavía no hay actividades publicadas.</p>
+      ) : (
+        <ul>
+          {actividades.map((actividad) => (
+            <li>{actividad.title.rendered}</li>
+          ))}
+        </ul>
+      )}
+    </main>
+  </body>
+</html>
