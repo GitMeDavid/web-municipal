@@ -3,6 +3,7 @@ const wordpressUrl =
   import.meta.env.WORDPRESS_URL ?? "http://localhost/web-municipal-wp";
 
 type Actividad = {
+  slug: string;
   title: { rendered: string };
   acf?: {
     fecha?: string | null;
@@ -17,7 +18,7 @@ let errorDeCarga = false;
 
 try {
   const respuesta = await fetch(
-    `${wordpressUrl}/wp-json/wp/v2/actividades?_fields=title,acf`,
+    `${wordpressUrl}/wp-json/wp/v2/actividades?_fields=slug,title,acf`,
   );
 
   if (!respuesta.ok) {
@@ -57,7 +58,11 @@ try {
 
             return (
               <li>
-                <strong>{actividad.title.rendered}</strong>
+                <strong>
+                  <a href={`/agenda/${actividad.slug}`}>
+                    {actividad.title.rendered}
+                  </a>
+                </strong>
                 {fechaVisible && <div>Fecha: {fechaVisible}</div>}
                 {horaVisible && <div>Hora: {horaVisible}</div>}
                 {lugar && <div>Lugar: {lugar}</div>}

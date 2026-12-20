@@ -1,0 +1,52 @@
+---
+type Actividad = {
+  slug: string;
+  title: { rendered: string };
+};
+
+export async function getStaticPaths() {
+  const wordpressUrl =
+    import.meta.env.WORDPRESS_URL ?? "http://localhost/web-municipal-wp";
+
+  const actividades: Actividad[] = [];
+  let totalPaginas = 1;
+
+  for (let pagina = 1; pagina <= totalPaginas; pagina++) {
+    const respuesta = await fetch(
+      `${wordpressUrl}/wp-json/wp/v2/actividades?_fields=slug,title&per_page=100&page=${pagina}`,
+    );
+
+    if (!respuesta.ok) {
+      throw new Error(
+        `No se pudieron cargar las actividades (${respuesta.status}).`,
+      );
+    }
+
+    const resultados: Actividad[] = await respuesta.json();
+    actividades.push(...resultados);
+    totalPaginas = Number(respuesta.headers.get("X-WP-TotalPages") ?? "1");
+  }
+
+  return actividades.map((actividad) => ({
+    params: { slug: actividad.slug },
+    props: { actividad },
+  }));
+}
+
+const { actividad } = Astro.props;
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{actividad.title.rendered}</title>
+  </head>
+  <body>
+    <main>
+      <h1>{actividad.title.rendered}</h1>
+      <a href="/agenda">Volver a la agenda</a>
+    </main>
+  </body>
+</html>
