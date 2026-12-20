@@ -2,6 +2,19 @@
 type Actividad = {
   slug: string;
   title: { rendered: string };
+  content?: { rendered: string };
+  _embedded?: {
+    "wp:featuredmedia"?: {
+      source_url?: string;
+      alt_text?: string;
+    }[];
+  };
+  acf?: {
+    fecha?: string | null;
+    hora?: string | null;
+    lugar?: string | null;
+    estado?: string | null;
+  } | null;
 };
 
 export async function getStaticPaths() {
@@ -13,7 +26,7 @@ export async function getStaticPaths() {
 
   for (let pagina = 1; pagina <= totalPaginas; pagina++) {
     const respuesta = await fetch(
-      `${wordpressUrl}/wp-json/wp/v2/actividades?_fields=slug,title&per_page=100&page=${pagina}`,
+      `${wordpressUrl}/wp-json/wp/v2/actividades?_fields=slug,title,acf,content,_links,_embedded&_embed=wp%3Afeaturedmedia&per_page=100&page=${pagina}`,
     );
 
     if (!respuesta.ok) {
@@ -34,6 +47,10 @@ export async function getStaticPaths() {
 }
 
 const { actividad } = Astro.props;
+const imagen = actividad._embedded?.["wp:featuredmedia"]?.[0];
+const { fecha, hora, lugar, estado } = actividad.acf ?? {};
+const fechaVisible = fecha?.replace(/^(\d{4})(\d{2})(\d{2})$/, "$3/$2/$1");
+const horaVisible = hora?.slice(0, 5);
 ---
 
 <!doctype html>
@@ -46,6 +63,36 @@ const { actividad } = Astro.props;
   <body>
     <main>
       <h1>{actividad.title.rendered}</h1>
+      {imagen?.source_url && (
+        <img
+          src={imagen.source_url}
+          alt={imagen.alt_text ?? ""}
+          style="width: 100%; max-width: 420px; height: auto;"
+        />
+      )}
+      {actividad.content?.rendered && (
+        <div set:html={actividad.content.rendered} />
+      )}
+      {fechaVisible && (
+        <p>
+          <strong>Fecha:</strong> {fechaVisible}
+        </p>
+      )}
+      {horaVisible && (
+        <p>
+          <strong>Hora:</strong> {horaVisible}
+        </p>
+      )}
+      {lugar && (
+        <p>
+          <strong>Lugar:</strong> {lugar}
+        </p>
+      )}
+      {estado && (
+        <p>
+          <strong>Estado:</strong> {estado}
+        </p>
+      )}
       <a href="/agenda">Volver a la agenda</a>
     </main>
   </body>
