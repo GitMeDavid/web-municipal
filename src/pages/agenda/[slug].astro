@@ -93,7 +93,29 @@ const horaVisible = hora?.slice(0, 5);
           <strong>Estado:</strong> {estado}
         </p>
       )}
+      <div>
+        <button type="button" id="copiar-enlace">
+          Copiar enlace
+        </button>
+        <p id="aviso-copia" role="status"></p>
+      </div>
       <a href="/agenda">Volver a la agenda</a>
     </main>
+    <script>
+      const boton = document.querySelector("#copiar-enlace");
+      const aviso = document.querySelector("#aviso-copia");
+
+      boton?.addEventListener("click", async () => {
+        if (!aviso) return;
+
+        try {
+          await navigator.clipboard.writeText(window.location.href);
+          aviso.textContent = "Enlace copiado";
+        } catch {
+          aviso.textContent =
+            "No se pudo copiar. Puedes copiarlo desde la barra de direcciones.";
+        }
+      });
+    </script>
   </body>
 </html>
