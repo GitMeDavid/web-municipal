@@ -1,0 +1,99 @@
+---
+type Publicacion = {
+  title: { rendered: string };
+  date: string;
+  content: { rendered: string };
+  _embedded?: {
+    "wp:featuredmedia"?: {
+      source_url?: string;
+      alt_text?: string;
+    }[];
+  };
+  categoria_municipal: number[];
+};
+
+type Categoria = {
+  id: number;
+  name: string;
+};
+
+const wordpressUrl =
+  import.meta.env.WORDPRESS_URL ?? "http://localhost/web-municipal-wp";
+const api = `${wordpressUrl}/wp-json/wp/v2`;
+
+let publicaciones: Publicacion[] = [];
+let categorias: Categoria[] = [];
+let errorDeCarga = false;
+
+try {
+  const [respuestaPublicaciones, respuestaCategorias] = await Promise.all([
+    fetch(
+      `${api}/publicaciones-municipales?_fields=title,categoria_municipal,date,content,_links,_embedded&_embed=wp%3Afeaturedmedia`,
+    ),
+    fetch(`${api}/categoria_municipal?_fields=id,name&hide_empty=false`),
+  ]);
+
+  if (!respuestaPublicaciones.ok || !respuestaCategorias.ok) {
+    throw new Error("No se pudo consultar la actualidad municipal.");
+  }
+
+  publicaciones = await respuestaPublicaciones.json();
+  categorias = await respuestaCategorias.json();
+} catch {
+  errorDeCarga = true;
+}
+
+const nombresPorId = new Map(
+  categorias.map((categoria) => [categoria.id, categoria.name]),
+);
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Actualidad municipal</title>
+  </head>
+  <body>
+    <main>
+      <h1>Actualidad municipal</h1>
+
+      {errorDeCarga ? (
+        <p>No se han podido cargar las publicaciones.</p>
+      ) : publicaciones.length === 0 ? (
+        <p>Todavía no hay publicaciones municipales.</p>
+      ) : (
+        publicaciones.map((publicacion) => {
+          const nombres = publicacion.categoria_municipal
+            .map((id) => nombresPorId.get(id))
+            .filter(Boolean)
+            .join(", ");
+          const imagen = publicacion._embedded?.["wp:featuredmedia"]?.[0];
+          return (
+            <article>
+              <h2>{publicacion.title.rendered}</h2>
+              {imagen?.source_url && (
+                <img
+                  src={imagen.source_url}
+                  alt={imagen.alt_text ?? ""}
+                  style="width: 100%; max-width: 420px; height: auto;"
+                />
+              )}
+              {nombres && <p>{nombres}</p>}
+              <p>
+                <time datetime={publicacion.date.slice(0, 10)}>
+                  {publicacion.date.slice(0, 10).split("-").reverse().join("/")}
+                </time>
+              </p>
+
+              {publicacion.content.rendered && (
+                <div set:html={publicacion.content.rendered} />
+              )}
+            </article>
+          );
+        })
+      )}
+    </main>
+  </body>
+</html>
