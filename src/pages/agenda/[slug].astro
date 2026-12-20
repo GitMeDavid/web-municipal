@@ -1,5 +1,6 @@
 ---
 type Actividad = {
+  id: number;
   slug: string;
   title: { rendered: string };
   content?: { rendered: string };
@@ -26,7 +27,7 @@ export async function getStaticPaths() {
 
   for (let pagina = 1; pagina <= totalPaginas; pagina++) {
     const respuesta = await fetch(
-      `${wordpressUrl}/wp-json/wp/v2/actividades?_fields=slug,title,acf,content,_links,_embedded&_embed=wp%3Afeaturedmedia&per_page=100&page=${pagina}`,
+      `${wordpressUrl}/wp-json/wp/v2/actividades?_fields=id,slug,title,acf,content,_links,_embedded&_embed=wp%3Afeaturedmedia&per_page=100&page=${pagina}`,
     );
 
     if (!respuesta.ok) {
@@ -99,6 +100,12 @@ const horaVisible = hora?.slice(0, 5);
         </button>
         <p id="aviso-copia" role="status"></p>
       </div>
+      <div>
+        <button type="button" id="guardar-actividad" data-id={actividad.id}>
+          Guardar actividad
+        </button>
+        <p id="aviso-actividad-guardada" role="status"></p>
+      </div>
       <a href="/agenda">Volver a la agenda</a>
     </main>
     <script>
@@ -116,6 +123,52 @@ const horaVisible = hora?.slice(0, 5);
             "No se pudo copiar. Puedes copiarlo desde la barra de direcciones.";
         }
       });
+      const botonGuardar =
+        document.querySelector<HTMLButtonElement>("#guardar-actividad");
+      const avisoGuardado = document.querySelector("#aviso-actividad-guardada");
+      const claveGuardadas = "actividades-guardadas";
+
+      if (botonGuardar && avisoGuardado) {
+        const id = Number(botonGuardar.dataset.id);
+
+        function leerGuardadas(): number[] {
+          const datos = JSON.parse(
+            localStorage.getItem(claveGuardadas) ?? "[]",
+          );
+          return Array.isArray(datos)
+            ? datos.filter((valor) => Number.isInteger(valor) && valor > 0)
+            : [];
+        }
+
+        try {
+          if (leerGuardadas().includes(id)) {
+            botonGuardar.textContent = "Quitar de guardadas";
+          }
+        } catch {
+          // El botón conserva su texto inicial si no se puede leer la lista.
+        }
+
+        botonGuardar.addEventListener("click", () => {
+          try {
+            const guardadas = leerGuardadas();
+            const yaGuardada = guardadas.includes(id);
+            const nuevaLista = yaGuardada
+              ? guardadas.filter((idGuardado) => idGuardado !== id)
+              : [...guardadas, id];
+
+            localStorage.setItem(claveGuardadas, JSON.stringify(nuevaLista));
+            botonGuardar.textContent = yaGuardada
+              ? "Guardar actividad"
+              : "Quitar de guardadas";
+            avisoGuardado.textContent = yaGuardada
+              ? "Actividad quitada"
+              : "Actividad guardada";
+          } catch {
+            avisoGuardado.textContent =
+              "No se pudo actualizar la lista de actividades guardadas.";
+          }
+        });
+      }
     </script>
   </body>
 </html>

@@ -1,0 +1,92 @@
+---
+type Actividad = {
+  id: number;
+  slug: string;
+  title: { rendered: string };
+};
+
+const wordpressUrl = import.meta.env.WORDPRESS_URL
+  ?? "http://localhost/web-municipal-wp";
+
+const actividades: Actividad[] = [];
+let totalPaginas = 1;
+let errorDeCarga = false;
+
+try {
+  for (let pagina = 1; pagina <= totalPaginas; pagina++) {
+    const respuesta = await fetch(
+      `${wordpressUrl}/wp-json/wp/v2/actividades?_fields=id,slug,title&per_page=100&page=${pagina}`
+    );
+
+    if (!respuesta.ok) {
+      throw new Error(`WordPress respondió con ${respuesta.status}`);
+    }
+
+    const resultados: Actividad[] = await respuesta.json();
+    actividades.push(...resultados);
+    totalPaginas = Number(respuesta.headers.get("X-WP-TotalPages") ?? "1");
+  }
+} catch {
+  errorDeCarga = true;
+}
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mis actividades guardadas</title>
+  </head>
+  <body>
+    <main>
+      <h1>Mis actividades guardadas</h1>
+
+      {errorDeCarga ? (
+        <p>No se han podido cargar las actividades.</p>
+      ) : (
+        <>
+          <p id="aviso-guardadas" role="status"></p>
+          <ul id="lista-guardadas">
+            {actividades.map((actividad) => (
+              <li data-id={actividad.id} hidden>
+                <a href={`/agenda/${actividad.slug}`}>{actividad.title.rendered}</a>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      <a href="/agenda">Volver a la agenda</a>
+    </main>
+
+    <script>
+      const aviso = document.querySelector("#aviso-guardadas");
+      const elementos = document.querySelectorAll<HTMLLIElement>(
+        "#lista-guardadas li[data-id]"
+      );
+
+      if (aviso) {
+        try {
+          const datos = JSON.parse(localStorage.getItem("actividades-guardadas") ?? "[]");
+          const idsGuardados = new Set(Array.isArray(datos) ? datos : []);
+          let hayActividadesVisibles = false;
+
+          for (const elemento of elementos) {
+            elemento.hidden = !idsGuardados.has(Number(elemento.dataset.id));
+
+            if (!elemento.hidden) {
+              hayActividadesVisibles = true;
+            }
+          }
+
+          if (!hayActividadesVisibles) {
+            aviso.textContent = "No tienes actividades guardadas disponibles.";
+          }
+        } catch {
+          aviso.textContent = "No se pudo leer la lista de actividades guardadas.";
+        }
+      }
+    </script>
+  </body>
+</html>
